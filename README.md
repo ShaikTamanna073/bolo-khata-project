@@ -22,8 +22,8 @@ Open the printed link in Chrome or Edge and allow the microphone. Without a mic,
 Import this GitHub repo on vercel.com or netlify.com. Build command `npm run build`, output folder `dist`.
 
 ## How it works
-- Speech in and out: browser Web Speech API (hi-IN). No server, no API keys (`.env.example` is empty on purpose).
-- Parsing: rule-based (Hindi/English number words, units, fuzzy name matching). No LLM, so it is predictable and free.
+- Speech in and out: browser Web Speech API. Choose Hindi or English (India) with the voice-language selector; the interface and ledger labels remain Hindi. No server or API keys (`.env.example` is empty on purpose).
+- Parsing: rule-based (Hindi/English number words, credit/payment phrases, units, fuzzy name matching). No LLM, so it is predictable and free.
 - Data: browser localStorage, preloaded with 5 customers and 15 entries.
 - Code: `src/lib/ledger.ts` (parsing and balances), `src/lib/voice.ts` (speech), `src/App.tsx` (the flow and screen).
 
