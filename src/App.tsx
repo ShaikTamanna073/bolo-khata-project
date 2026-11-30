@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DB, Parsed, Type, L, EXAMPLES, YES, NO, seed, bal, cname, findCust, num, parse, fast, topDues } from './lib/ledger';
+import { DB, Parsed, Type, L, EXAMPLES, YES, NO, seed, bal, cname, findCust, num, parse, fast, topDues, totals } from './lib/ledger';
 import { say, hear, feedPending, hasSR, isTranscript, ui, VoiceLanguage } from './lib/voice';
 
 const EXAMPLES_EN = [
@@ -212,6 +212,10 @@ export default function App() {
   const feed = (t: string) => { if (!feedPending(t) && !busy.current) session(t); };
   const recent = db.E.slice(0, 5);
   const examples = voiceLanguage === 'hi-IN' ? EXAMPLES : EXAMPLES_EN;
+  const accounts = db.C.map(customer => ({ customer, totals: totals(db, customer.id) }))
+    .sort((a, b) => b.totals.due - a.totals.due);
+  const outstanding = accounts.filter(account => account.totals.due > 0);
+  const overall = totals(db);
 
   return (
     <>
@@ -238,8 +242,27 @@ export default function App() {
         </div>
       ))}
 
-      <h2>ग्राहक और बाकी</h2>
-      {db.C.map(c => <div className="row" key={c.id}><div>{c.name}</div><div className={bal(db, c.id) > 0 ? 'neg' : ''}>₹{bal(db, c.id)}</div></div>)}
+      <h2>बाकी की याद</h2>
+      <div className="totals">
+        <div><small>कुल उधार दिया</small><strong>₹{overall.given}</strong></div>
+        <div><small>कुल वापस मिला</small><strong>₹{overall.returned}</strong></div>
+        <div><small>कुल बाकी</small><strong>₹{overall.due}</strong></div>
+      </div>
+      {outstanding.length === 0 && <p>अभी किसी से पैसा लेना बाकी नहीं है।</p>}
+      {outstanding.map(({ customer, totals: account }) => (
+        <div className="row" key={customer.id}>
+          <div>{customer.name}<small>लिया ₹{account.given} · लौटाया ₹{account.returned}</small></div>
+          <div className="neg">₹{account.due} बाकी</div>
+        </div>
+      ))}
+
+      <h2>सभी ग्राहकों का हिसाब</h2>
+      {accounts.map(({ customer, totals: account }) => (
+        <div className="row" key={customer.id}>
+          <div>{customer.name}<small>लिया ₹{account.given} · लौटाया ₹{account.returned}</small></div>
+          <div className={account.due > 0 ? 'neg' : ''}>₹{account.due} बाकी</div>
+        </div>
+      ))}
 
       <h2>माइक नहीं चल रहा? इन्हें दबाइए</h2>
       <div className="chips">{examples.map(x => <button key={x} onClick={() => feed(x)}>{x}</button>)}</div>

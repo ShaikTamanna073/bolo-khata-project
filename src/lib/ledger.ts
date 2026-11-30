@@ -23,8 +23,16 @@ export function seed(): DB {
 }
 
 export const bal = (db: DB, id: number) =>
-  db.E.filter(e => e.cid === id).reduce((s, e) => s + (e.type === 'credit_given' ? e.amount : e.type === 'payment_received' ? -e.amount : 0), 0);
+  totals(db, id).due;
 export const cname = (db: DB, id: number) => db.C.find(c => c.id === id)?.name;
+
+export interface AccountTotals { given: number; returned: number; due: number }
+export function totals(db: DB, id?: number): AccountTotals {
+  const entries = id == null ? db.E : db.E.filter(e => e.cid === id);
+  const given = entries.reduce((sum, e) => sum + (e.type === 'credit_given' ? e.amount : 0), 0);
+  const returned = entries.reduce((sum, e) => sum + (e.type === 'payment_received' ? e.amount : 0), 0);
+  return { given, returned, due: given - returned };
+}
 
 function lev(a: string, b: string) {
   const m: number[][] = [];
