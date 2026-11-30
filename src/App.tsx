@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DB, Parsed, Type, L, EXAMPLES, YES, NO, seed, bal, cname, findCust, num, parse, fast, topDues } from './lib/ledger';
-import { say, hear, feedPending, hasSR, ui } from './lib/voice';
+import { say, hear, feedPending, hasSR, isTranscript, ui } from './lib/voice';
 
 function load(): DB {
   try { const d = JSON.parse(localStorage.getItem('bk') || 'null'); if (d && d.C && d.E) return d; } catch { /* ignore */ }
@@ -55,8 +55,13 @@ export default function App() {
     try {
       for (let i = 0; i < 2; i++) {
         const a = await hear();
-        if (a && NO.test(a.text)) return false;
-        if (a && YES.test(a.text)) return true;
+        if (isTranscript(a) && NO.test(a.text)) return false;
+        if (isTranscript(a) && YES.test(a.text)) return true;
+        if (a && !isTranscript(a)) {
+          await say(a.error);
+          if (a.retryable) continue;
+          return null;
+        }
         await say('हाँ या नहीं बोलिए।');
       }
       return null;
@@ -80,15 +85,17 @@ export default function App() {
     const p = parse(dbR.current, r.text);
     if ((r.conf && r.conf < 0.7) || !p.amount) {
       await say('कितने रुपये? दोबारा बोलिए।');
-      const a = await hear(), n = a && num(a.text);
-      if (!n) { await say('समझ नहीं आया। बटन से भरिए।'); return setFb(p); }
+      const a = await hear(), n = isTranscript(a) ? num(a.text) : null;
+      if (!n) { await say(a && !isTranscript(a) ? a.error : 'समझ नहीं आया। बटन से भरिए।'); return setFb(p); }
       p.amount = n;
     }
     if (!p.cust) {
       if (!p.name) {
         await say('किसका नाम? दोबारा बोलिए।');
-        const a = await hear(), c = a && findCust(dbR.current, a.text);
-        if (c) { p.cust = c; p.name = c.name; } else if (a) p.name = a.text.split(/\s+/)[0]; else return setFb(p);
+        const a = await hear(), c = isTranscript(a) ? findCust(dbR.current, a.text) : undefined;
+        if (c) { p.cust = c; p.name = c.name; }
+        else if (isTranscript(a)) p.name = a.text.split(/\s+/)[0];
+        else { if (a) await say(a.error); return setFb(p); }
       }
       if (!p.cust) { await say(`नया ग्राहक है? ${p.name} को जोड़ूँ?`); if (!(await askYesNo())) return say('ठीक है, छोड़ दिया।'); }
     }
@@ -104,10 +111,10 @@ export default function App() {
       }
       if (ok === null) return say('रद्द कर दिया।');
       await say('क्या गलत था? नाम, पैसा या सामान?');
-      const a = await hear(); if (!a) return;
-      if (/नाम|naam/i.test(a.text)) { await say('नाम बोलिए।'); const b = await hear(), c = b && findCust(dbR.current, b.text); if (c) { p.cust = c; p.name = c.name; } }
-      else if (/पैसा|paisa|रुपये|rupaye/i.test(a.text)) { await say('कितने रुपये?'); const b = await hear(), n = b && num(b.text); if (n) p.amount = n; }
-      else if (/सामान|saaman|samaan/i.test(a.text)) { await say('कौन सा सामान?'); const b = await hear(); if (b) p.item = b.text.split(/\s+/)[0]; }
+      const a = await hear(); if (!isTranscript(a)) { if (a) await say(a.error); return; }
+      if (/नाम|naam/i.test(a.text)) { await say('नाम बोलिए।'); const b = await hear(), c = isTranscript(b) ? findCust(dbR.current, b.text) : undefined; if (c) { p.cust = c; p.name = c.name; } }
+      else if (/पैसा|paisa|रुपये|rupaye/i.test(a.text)) { await say('कितने रुपये?'); const b = await hear(), n = isTranscript(b) ? num(b.text) : null; if (n) p.amount = n; }
+      else if (/सामान|saaman|samaan/i.test(a.text)) { await say('कौन सा सामान?'); const b = await hear(); if (isTranscript(b)) p.item = b.text.split(/\s+/)[0]; }
     }
   }
 
@@ -115,7 +122,11 @@ export default function App() {
     busy.current = true; setFb(null);
     try {
       let r = seedText ? { text: seedText, conf: 1 } : await hear();
-      if (!r) { await say('सुनाई नहीं दिया, दोबारा बोलिए।'); r = await hear(); }
+      if (!r || (!isTranscript(r) && r.retryable)) {
+        await say(r && !isTranscript(r) ? r.error : 'सुनाई नहीं दिया, दोबारा बोलिए।');
+        r = await hear();
+      }
+      if (r && !isTranscript(r)) { await say(r.error); return setFb({ amount: null, type: 'credit_given', name: null, item: null, qty: null }); }
       if (!r) { await say('सुनाई नहीं दिया। नीचे बटन से भरिए।'); return setFb({ amount: null, type: 'credit_given', name: null, item: null, qty: null }); }
       if (await query(r.text)) return;
       await entry(r);
