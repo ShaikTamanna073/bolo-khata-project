@@ -23,7 +23,7 @@ Install Docker Desktop, then run:
 ```
 docker compose up
 ```
-Open `http://localhost:5173` in Chrome or Edge and allow microphone access.
+Open `http://localhost:3000` in Chrome or Edge and allow microphone access.
 
 ## Deploy (free live link)
 Import this GitHub repo on vercel.com or netlify.com. Build command `npm run build`, output folder `dist`.
