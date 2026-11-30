@@ -5,7 +5,7 @@ export interface DB { C: Cust[]; E: Ent[] }
 export interface Parsed { amount: number | null; type: Type; cust?: Cust; name: string | null; item: string | null; qty: string | null }
 
 export const L: Record<Type, string> = { credit_given: 'उधार', payment_received: 'वापस मिले', sale: 'बिक्री' };
-export const EXAMPLES = ['रमेश को 200 उधार दिया 2 किलो चावल', 'रमेश ने 100 दिए', 'सबसे ज़्यादा उधार किसका है', 'रमेश का कितना बाकी है', 'कल क्या कम पड़ेगा', 'हफ्ते का हिसाब'];
+export const EXAMPLES = ['रमेश को 200 उधार दिया 2 किलो चावल', 'रमेश ने 100 दिए', 'सबसे ज़्यादा उधार किसका है', 'रमेश का कितना बाकी है', 'रमेश ने कुल कितना लिया और कितना लौटाया', 'कल क्या कम पड़ेगा', 'हफ्ते का हिसाब'];
 
 const UN: Record<string, string> = { kilo: 'किलो', kilos: 'किलो', kg: 'किलो', kgs: 'किलो', 'किलो': 'किलो', packet: 'पैकेट', packets: 'पैकेट', 'पैकेट': 'पैकेट', litre: 'लीटर', litres: 'लीटर', liter: 'लीटर', liters: 'लीटर', 'लीटर': 'लीटर', dozen: 'दर्जन', dozens: 'दर्जन', 'दर्जन': 'दर्जन' };
 const W: Record<string, number> = { ek: 1, 'एक': 1, do: 2, 'दो': 2, teen: 3, 'तीन': 3, char: 4, chaar: 4, 'चार': 4, paanch: 5, panch: 5, 'पाँच': 5, 'पांच': 5, chhe: 6, chah: 6, 'छह': 6, saat: 7, 'सात': 7, aath: 8, 'आठ': 8, nau: 9, 'नौ': 9, das: 10, 'दस': 10, bees: 20, 'बीस': 20, pachas: 50, 'पचास': 50, sau: 100, 'सौ': 100, hazaar: 1000, hazar: 1000, 'हज़ार': 1000, 'हजार': 1000, dhai: 2.5, 'ढाई': 2.5, sawa: 1.25, 'सवा': 1.25, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
@@ -32,6 +32,13 @@ export function totals(db: DB, id?: number): AccountTotals {
   const given = entries.reduce((sum, e) => sum + (e.type === 'credit_given' ? e.amount : 0), 0);
   const returned = entries.reduce((sum, e) => sum + (e.type === 'payment_received' ? e.amount : 0), 0);
   return { given, returned, due: given - returned };
+}
+export function asksAccountTotals(text: string): boolean {
+  const s = text.toLowerCase();
+  const asksAmount = /how much|कितना|कितनी|kitna|kitni/.test(s);
+  const asksTotal = /\btotal\b|overall|कुल|कुल मिलाकर/.test(s);
+  const asksActions = /took|take|taken|borrowed|returned|return|repaid|paid back|लिया|लिए|लौटाया|लौटाए|वापस किया|वापस लौटाया/.test(s);
+  return asksActions && (asksAmount || asksTotal);
 }
 
 function lev(a: string, b: string) {

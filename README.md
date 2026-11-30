@@ -9,7 +9,7 @@ Kirana owners keep udhaar (credit) and stock in their heads or in paper notebook
 1. Tap the mic and say: "रमेश को 200 उधार दिया, 2 किलो चावल".
 2. The app repeats: "रमेश, 200 रुपये उधार, 2 किलो चावल। सही है?"
 3. Say "हाँ" to save, or "नहीं" to fix only the name, amount or item. The app announces the new balance.
-4. Ask by voice: "सबसे ज़्यादा उधार किसका है", "रमेश का कितना बाकी है", "कल क्या कम पड़ेगा", "हफ्ते का हिसाब".
+4. Ask by voice: "सबसे ज़्यादा उधार किसका है", "रमेश का कितना बाकी है", "रमेश ने कुल कितना लिया और कितना लौटाया", "कल क्या कम पड़ेगा", "हफ्ते का हिसाब".
 
 ## Run locally (no keys needed)
 ```

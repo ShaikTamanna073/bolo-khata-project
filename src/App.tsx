@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DB, Parsed, Type, L, EXAMPLES, YES, NO, seed, bal, cname, findCust, num, parse, fast, topDues, totals } from './lib/ledger';
+import { DB, Parsed, Type, L, EXAMPLES, YES, NO, seed, bal, cname, findCust, num, parse, fast, topDues, totals, asksAccountTotals } from './lib/ledger';
 import { say, hear, feedPending, hasSR, isTranscript, ui, VoiceLanguage } from './lib/voice';
 
 const EXAMPLES_EN = [
@@ -7,6 +7,7 @@ const EXAMPLES_EN = [
   'Ramesh paid 100',
   'Who has the highest credit?',
   'How much does Ramesh owe?',
+  'How much did Ramesh take and return in total?',
   'What items are running low?',
   'Weekly summary'
 ];
@@ -113,6 +114,39 @@ export default function App() {
   async function query(t: string): Promise<boolean> {
     const d = dbR.current, s = t.toLowerCase(), c = findCust(d, t);
     if (/undo|अनडू|हटाओ|वापस करो|रद्द करो/.test(s)) { await undo(); return true; }
+    if (asksAccountTotals(s)) {
+      if (c) {
+        const account = totals(d, c.id);
+        const name = voiceLanguage === 'en-IN' ? c.rom : c.name;
+        await speak(
+          `${c.name} ने कुल ${account.given} रुपये उधार लिए और ${account.returned} रुपये वापस किए। अभी ${account.due} रुपये बाकी हैं।`,
+          `${name} took ${account.given} rupees in total and returned ${account.returned} rupees. ${account.due} rupees are still outstanding.`
+        );
+        return true;
+      }
+      if (/overall|all customers|everyone|सभी|सब ग्राहकों|सबका|कुल मिलाकर/.test(s)) {
+        const account = totals(d);
+        await speak(
+          `सभी ग्राहकों ने कुल ${account.given} रुपये उधार लिए और ${account.returned} रुपये वापस किए। अभी ${account.due} रुपये बाकी हैं।`,
+          `All customers took ${account.given} rupees in total and returned ${account.returned} rupees. ${account.due} rupees are still outstanding.`
+        );
+        return true;
+      }
+      await speak('किस ग्राहक का हिसाब चाहिए? नाम बोलिए।', 'Which customer do you mean? Please say their name.');
+      const answer = await listen();
+      const requested = isTranscript(answer) ? findCust(d, answer.text) : undefined;
+      if (requested) {
+        const account = totals(d, requested.id);
+        const name = voiceLanguage === 'en-IN' ? requested.rom : requested.name;
+        await speak(
+          `${requested.name} ने कुल ${account.given} रुपये उधार लिए और ${account.returned} रुपये वापस किए। अभी ${account.due} रुपये बाकी हैं।`,
+          `${name} took ${account.given} rupees in total and returned ${account.returned} rupees. ${account.due} rupees are still outstanding.`
+        );
+      } else {
+        await speak('ग्राहक का नाम समझ नहीं आया। फिर से पूछिए।', 'I could not identify the customer. Please ask again.');
+      }
+      return true;
+    }
     if (/sabse zyada|सबसे ज्यादा|सबसे ज़्यादा|highest|most (credit|due|outstanding)|who owes the most/.test(s)) {
       const top = topDues(d)[0], name = voiceLanguage === 'en-IN' ? top.x.rom : top.x.name;
       await speak(`सबसे ज़्यादा उधार ${top.x.name} का है, ${top.b} रुपये।`, `The highest outstanding credit is ${name}'s, ${top.b} rupees.`);
